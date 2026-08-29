@@ -1,0 +1,1141 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Void Runner 3D</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #02030a;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+canvas {
+  display: block;
+}
+
+/* HUD */
+#hud {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  right: 15px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.stat {
+  background: rgba(5, 10, 30, 0.72);
+  border: 1px solid rgba(100, 180, 255, 0.4);
+  border-radius: 14px;
+  padding: 10px 14px;
+  text-align: center;
+  min-width: 90px;
+  backdrop-filter: blur(8px);
+}
+
+.stat small {
+  display: block;
+  color: #9fc8ff;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.stat b {
+  display: block;
+  font-size: 22px;
+  margin-top: 2px;
+}
+
+#message {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 0 15px #00aaff;
+  pointer-events: none;
+}
+
+/* START + GAME OVER */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(1, 3, 15, 0.78);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.menu {
+  width: min(520px, 100%);
+  text-align: center;
+  padding: 35px 25px;
+  border-radius: 25px;
+  background: rgba(8, 16, 45, 0.92);
+  border: 2px solid rgba(0, 170, 255, 0.65);
+  box-shadow: 0 0 50px rgba(0, 150, 255, 0.25);
+}
+
+.menu h1 {
+  font-size: clamp(40px, 10vw, 70px);
+  margin: 0;
+  letter-spacing: 3px;
+}
+
+.menu h2 {
+  font-size: 30px;
+}
+
+.menu p {
+  color: #c9ddff;
+  line-height: 1.6;
+}
+
+.mainButton {
+  border: none;
+  border-radius: 15px;
+  padding: 15px 35px;
+  margin-top: 10px;
+  background: #35b8ff;
+  color: #02111f;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.mainButton:hover {
+  transform: scale(1.05);
+}
+
+/* MOBILE CONTROLS */
+#controls {
+  position: fixed;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.control {
+  width: 65px;
+  height: 65px;
+  border-radius: 18px;
+  border: 2px solid rgba(130, 200, 255, 0.5);
+  background: rgba(10, 25, 60, 0.7);
+  color: white;
+  font-size: 28px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.control:active {
+  transform: scale(0.9);
+  background: rgba(40, 130, 220, 0.9);
+}
+
+@media (min-width: 800px) {
+  #controls {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  #hud {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .stat {
+    min-width: 70px;
+    padding: 8px;
+  }
+
+  .stat b {
+    font-size: 17px;
+  }
+
+  #message {
+    top: 80px;
+    font-size: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+  <div class="stat">
+    <small>SCORE</small>
+    <b id="score">0</b>
+  </div>
+
+  <div class="stat">
+    <small>HIGH SCORE</small>
+    <b id="highScore">0</b>
+  </div>
+
+  <div class="stat">
+    <small>SHIELD</small>
+    <b id="shield">0</b>
+  </div>
+</div>
+
+<div id="message"></div>
+
+<!-- START SCREEN -->
+<div class="screen" id="startScreen">
+  <div class="menu">
+    <h1>🚀 VOID RUNNER</h1>
+    <h2>3D SPACE SURVIVAL</h2>
+
+    <p>
+      Dodge incoming obstacles, collect coins,
+      grab shields, and survive as long as possible!
+    </p>
+
+    <p>
+      ⌨️ Arrow Keys / WASD<br>
+      📱 Touch buttons on mobile and iPad
+    </p>
+
+    <button class="mainButton" id="startButton">
+      ▶ START RUNNING
+    </button>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div class="screen hidden" id="gameOverScreen">
+  <div class="menu">
+    <h2>💥 YOU CRASHED!</h2>
+    <p id="finalScore">Score: 0</p>
+    <p id="finalHighScore">High Score: 0</p>
+
+    <button class="mainButton" id="restartButton">
+      🔄 TRY AGAIN
+    </button>
+  </div>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="controls">
+  <button class="control" data-key="left">⬅️</button>
+  <button class="control" data-key="up">⬆️</button>
+  <button class="control" data-key="down">⬇️</button>
+  <button class="control" data-key="right">➡️</button>
+</div>
+
+<!-- THREE.JS -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+let scene, camera, renderer;
+let ship;
+let obstacles = [];
+let coins = [];
+let powerups = [];
+let stars = [];
+
+let running = false;
+let gameOver = false;
+
+let score = 0;
+let highScore = Number(localStorage.getItem("voidRunnerHighScore")) || 0;
+let shield = 0;
+
+let speed = 0.42;
+let spawnTimer = 0;
+let coinTimer = 0;
+let powerTimer = 0;
+
+const keys = {
+  left: false,
+  right: false,
+  up: false,
+  down: false
+};
+
+const scoreEl = document.getElementById("score");
+const highScoreEl = document.getElementById("highScore");
+const shieldEl = document.getElementById("shield");
+const messageEl = document.getElementById("message");
+
+highScoreEl.textContent = highScore;
+
+/* -------------------------
+   INITIALIZE 3D WORLD
+------------------------- */
+
+function init() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x02030a);
+  scene.fog = new THREE.Fog(0x02030a, 25, 180);
+
+  camera = new THREE.PerspectiveCamera(
+    70,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    500
+  );
+
+  camera.position.set(0, 4, 12);
+  camera.lookAt(0, 0, -20);
+
+  renderer = new THREE.WebGLRenderer({
+    antialias: true
+  });
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+  );
+
+  document.body.appendChild(renderer.domElement);
+
+  /* LIGHTS */
+  const ambient = new THREE.AmbientLight(
+    0x6688ff,
+    1.5
+  );
+
+  scene.add(ambient);
+
+  const light = new THREE.PointLight(
+    0x66ccff,
+    5,
+    80
+  );
+
+  light.position.set(0, 10, 5);
+  scene.add(light);
+
+  createShip();
+  createStars();
+
+  window.addEventListener(
+    "resize",
+    onResize
+  );
+
+  animate();
+}
+
+
+/* -------------------------
+   CREATE SPACESHIP
+------------------------- */
+
+function createShip() {
+  ship = new THREE.Group();
+
+  const bodyGeometry =
+    new THREE.ConeGeometry(
+      0.8,
+      2.5,
+      6
+    );
+
+  const bodyMaterial =
+    new THREE.MeshStandardMaterial({
+      color: 0x44aaff,
+      metalness: 0.8,
+      roughness: 0.25,
+      emissive: 0x002244
+    });
+
+  const body =
+    new THREE.Mesh(
+      bodyGeometry,
+      bodyMaterial
+    );
+
+  body.rotation.x = Math.PI / 2;
+  ship.add(body);
+
+  /* WINGS */
+  const wingGeometry =
+    new THREE.BoxGeometry(
+      3,
+      0.15,
+      0.7
+    );
+
+  const wingMaterial =
+    new THREE.MeshStandardMaterial({
+      color: 0x8899ff,
+      metalness: 0.7
+    });
+
+  const wings =
+    new THREE.Mesh(
+      wingGeometry,
+      wingMaterial
+    );
+
+  wings.position.z = 0.4;
+  ship.add(wings);
+
+  /* ENGINE GLOW */
+  const engine =
+    new THREE.Mesh(
+      new THREE.SphereGeometry(
+        0.35,
+        16,
+        16
+      ),
+      new THREE.MeshBasicMaterial({
+        color: 0x00ccff
+      })
+    );
+
+  engine.position.z = 1.25;
+  ship.add(engine);
+
+  const engineLight =
+    new THREE.PointLight(
+      0x00aaff,
+      4,
+      15
+    );
+
+  engineLight.position.z = 1.5;
+  ship.add(engineLight);
+
+  ship.position.set(0, 0, 5);
+
+  scene.add(ship);
+}
+
+
+/* -------------------------
+   STARFIELD
+------------------------- */
+
+function createStars() {
+  const starGeometry =
+    new THREE.SphereGeometry(
+      0.08,
+      6,
+      6
+    );
+
+  const starMaterial =
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff
+    });
+
+  for (let i = 0; i < 350; i++) {
+    const star =
+      new THREE.Mesh(
+        starGeometry,
+        starMaterial
+      );
+
+    resetStar(star, true);
+
+    scene.add(star);
+    stars.push(star);
+  }
+}
+
+function resetStar(star, randomZ = false) {
+  star.position.x =
+    (Math.random() - 0.5) * 45;
+
+  star.position.y =
+    (Math.random() - 0.5) * 30;
+
+  star.position.z =
+    randomZ
+      ? Math.random() * -180
+      : -180;
+}
+
+
+/* -------------------------
+   CREATE OBSTACLE
+------------------------- */
+
+function createObstacle() {
+  const group = new THREE.Group();
+
+  const geometry =
+    new THREE.IcosahedronGeometry(
+      1.1 + Math.random() * 0.7,
+      0
+    );
+
+  const material =
+    new THREE.MeshStandardMaterial({
+      color: 0x992244,
+      roughness: 0.7,
+      metalness: 0.4
+    });
+
+  const rock =
+    new THREE.Mesh(
+      geometry,
+      material
+    );
+
+  group.add(rock);
+
+  group.position.set(
+    (Math.random() - 0.5) * 16,
+    (Math.random() - 0.5) * 9,
+    -110
+  );
+
+  group.userData.radius = 1.4;
+
+  scene.add(group);
+  obstacles.push(group);
+}
+
+
+/* -------------------------
+   CREATE COIN
+------------------------- */
+
+function createCoin() {
+  const coin =
+    new THREE.Mesh(
+      new THREE.TorusGeometry(
+        0.55,
+        0.18,
+        8,
+        16
+      ),
+      new THREE.MeshStandardMaterial({
+        color: 0xffcc33,
+        emissive: 0x664400,
+        metalness: 0.8
+      })
+    );
+
+  coin.position.set(
+    (Math.random() - 0.5) * 15,
+    (Math.random() - 0.5) * 8,
+    -100
+  );
+
+  scene.add(coin);
+  coins.push(coin);
+}
+
+
+/* -------------------------
+   CREATE SHIELD
+------------------------- */
+
+function createPowerup() {
+  const power =
+    new THREE.Mesh(
+      new THREE.OctahedronGeometry(
+        0.75
+      ),
+      new THREE.MeshStandardMaterial({
+        color: 0x00ffff,
+        emissive: 0x006666,
+        metalness: 0.6
+      })
+    );
+
+  power.position.set(
+    (Math.random() - 0.5) * 15,
+    (Math.random() - 0.5) * 8,
+    -100
+  );
+
+  scene.add(power);
+  powerups.push(power);
+}
+
+
+/* -------------------------
+   DISTANCE CHECK
+------------------------- */
+
+function distanceToShip(object) {
+  return object.position.distanceTo(
+    ship.position
+  );
+}
+
+
+/* -------------------------
+   REMOVE OBJECT
+------------------------- */
+
+function removeObject(
+  array,
+  object
+) {
+  scene.remove(object);
+
+  const index =
+    array.indexOf(object);
+
+  if (index > -1) {
+    array.splice(index, 1);
+  }
+}
+
+
+/* -------------------------
+   START GAME
+------------------------- */
+
+function startGame() {
+  running = true;
+  gameOver = false;
+
+  score = 0;
+  shield = 0;
+  speed = 0.42;
+
+  ship.position.set(0, 0, 5);
+
+  clearObjects();
+
+  spawnTimer = 0;
+  coinTimer = 0;
+  powerTimer = 0;
+
+  document
+    .getElementById("startScreen")
+    .classList.add("hidden");
+
+  document
+    .getElementById("gameOverScreen")
+    .classList.add("hidden");
+
+  showMessage(
+    "🚀 RUN STARTED!"
+  );
+
+  updateHUD();
+}
+
+
+/* -------------------------
+   CLEAR OBJECTS
+------------------------- */
+
+function clearObjects() {
+  [...obstacles].forEach(
+    item =>
+      scene.remove(item)
+  );
+
+  [...coins].forEach(
+    item =>
+      scene.remove(item)
+  );
+
+  [...powerups].forEach(
+    item =>
+      scene.remove(item)
+  );
+
+  obstacles = [];
+  coins = [];
+  powerups = [];
+}
+
+
+/* -------------------------
+   END GAME
+------------------------- */
+
+function endGame() {
+  running = false;
+  gameOver = true;
+
+  if (score > highScore) {
+    highScore = score;
+
+    localStorage.setItem(
+      "voidRunnerHighScore",
+      highScore
+    );
+  }
+
+  document
+    .getElementById("finalScore")
+    .textContent =
+      "Score: " + score;
+
+  document
+    .getElementById("finalHighScore")
+    .textContent =
+      "High Score: " + highScore;
+
+  document
+    .getElementById("gameOverScreen")
+    .classList.remove("hidden");
+}
+
+
+/* -------------------------
+   HUD
+------------------------- */
+
+function updateHUD() {
+  scoreEl.textContent = score;
+  highScoreEl.textContent = highScore;
+  shieldEl.textContent = shield;
+}
+
+
+/* -------------------------
+   MESSAGE
+------------------------- */
+
+let messageTimeout;
+
+function showMessage(text) {
+  messageEl.textContent = text;
+
+  clearTimeout(messageTimeout);
+
+  messageTimeout =
+    setTimeout(() => {
+      messageEl.textContent = "";
+    }, 1500);
+}
+
+
+/* -------------------------
+   CONTROLS
+------------------------- */
+
+window.addEventListener(
+  "keydown",
+  event => {
+    if (
+      event.key === "ArrowLeft" ||
+      event.key.toLowerCase() === "a"
+    ) {
+      keys.left = true;
+    }
+
+    if (
+      event.key === "ArrowRight" ||
+      event.key.toLowerCase() === "d"
+    ) {
+      keys.right = true;
+    }
+
+    if (
+      event.key === "ArrowUp" ||
+      event.key.toLowerCase() === "w"
+    ) {
+      keys.up = true;
+    }
+
+    if (
+      event.key === "ArrowDown" ||
+      event.key.toLowerCase() === "s"
+    ) {
+      keys.down = true;
+    }
+  }
+);
+
+window.addEventListener(
+  "keyup",
+  event => {
+    if (
+      event.key === "ArrowLeft" ||
+      event.key.toLowerCase() === "a"
+    ) {
+      keys.left = false;
+    }
+
+    if (
+      event.key === "ArrowRight" ||
+      event.key.toLowerCase() === "d"
+    ) {
+      keys.right = false;
+    }
+
+    if (
+      event.key === "ArrowUp" ||
+      event.key.toLowerCase() === "w"
+    ) {
+      keys.up = false;
+    }
+
+    if (
+      event.key === "ArrowDown" ||
+      event.key.toLowerCase() === "s"
+    ) {
+      keys.down = false;
+    }
+  }
+);
+
+
+/* TOUCH CONTROLS */
+
+document
+  .querySelectorAll(".control")
+  .forEach(button => {
+
+    const direction =
+      button.dataset.key;
+
+    const start = event => {
+      event.preventDefault();
+      keys[direction] = true;
+    };
+
+    const end = event => {
+      event.preventDefault();
+      keys[direction] = false;
+    };
+
+    button.addEventListener(
+      "pointerdown",
+      start
+    );
+
+    button.addEventListener(
+      "pointerup",
+      end
+    );
+
+    button.addEventListener(
+      "pointerleave",
+      end
+    );
+
+    button.addEventListener(
+      "pointercancel",
+      end
+    );
+
+  });
+
+
+/* -------------------------
+   UPDATE GAME
+------------------------- */
+
+function updateGame() {
+  if (!running) return;
+
+  /* MOVE SHIP */
+
+  const moveSpeed = 0.25;
+
+  if (keys.left) {
+    ship.position.x -= moveSpeed;
+    ship.rotation.z = 0.25;
+  }
+
+  if (keys.right) {
+    ship.position.x += moveSpeed;
+    ship.rotation.z = -0.25;
+  }
+
+  if (!keys.left && !keys.right) {
+    ship.rotation.z *= 0.85;
+  }
+
+  if (keys.up) {
+    ship.position.y += moveSpeed;
+    ship.rotation.x = -0.15;
+  }
+
+  if (keys.down) {
+    ship.position.y -= moveSpeed;
+    ship.rotation.x = 0.15;
+  }
+
+  if (!keys.up && !keys.down) {
+    ship.rotation.x *= 0.85;
+  }
+
+  ship.position.x =
+    THREE.MathUtils.clamp(
+      ship.position.x,
+      -9,
+      9
+    );
+
+  ship.position.y =
+    THREE.MathUtils.clamp(
+      ship.position.y,
+      -5,
+      5
+    );
+
+
+  /* DIFFICULTY */
+
+  speed += 0.00008;
+
+  score += 1;
+
+
+  /* SPAWN */
+
+  spawnTimer++;
+
+  if (
+    spawnTimer >
+    Math.max(
+      25,
+      70 - speed * 80
+    )
+  ) {
+    createObstacle();
+    spawnTimer = 0;
+  }
+
+
+  coinTimer++;
+
+  if (coinTimer > 100) {
+    createCoin();
+    coinTimer = 0;
+  }
+
+
+  powerTimer++;
+
+  if (powerTimer > 500) {
+    createPowerup();
+    powerTimer = 0;
+  }
+
+
+  /* OBSTACLES */
+
+  obstacles
+    .slice()
+    .forEach(obstacle => {
+
+      obstacle.position.z += speed;
+
+      obstacle.rotation.x += 0.02;
+      obstacle.rotation.y += 0.015;
+
+      if (
+        distanceToShip(obstacle) <
+        obstacle.userData.radius + 0.8
+      ) {
+
+        if (shield > 0) {
+          shield--;
+          removeObject(
+            obstacles,
+            obstacle
+          );
+
+          showMessage(
+            "🛡️ SHIELD SAVED YOU!"
+          );
+        }
+
+        else {
+          endGame();
+        }
+      }
+
+      if (
+        obstacle.position.z > 20
+      ) {
+        removeObject(
+          obstacles,
+          obstacle
+        );
+      }
+
+    });
+
+
+  /* COINS */
+
+  coins
+    .slice()
+    .forEach(coin => {
+
+      coin.position.z += speed;
+      coin.rotation.y += 0.1;
+
+      if (
+        distanceToShip(coin) < 1.3
+      ) {
+        score += 100;
+
+        removeObject(
+          coins,
+          coin
+        );
+
+        showMessage(
+          "🪙 +100 COINS!"
+        );
+      }
+
+      if (coin.position.z > 20) {
+        removeObject(
+          coins,
+          coin
+        );
+      }
+
+    });
+
+
+  /* SHIELD POWERUPS */
+
+  powerups
+    .slice()
+    .forEach(power => {
+
+      power.position.z += speed;
+      power.rotation.x += 0.05;
+      power.rotation.y += 0.04;
+
+      if (
+        distanceToShip(power) < 1.5
+      ) {
+        shield++;
+
+        removeObject(
+          powerups,
+          power
+        );
+
+        showMessage(
+          "🛡️ SHIELD ACQUIRED!"
+        );
+      }
+
+      if (power.position.z > 20) {
+        removeObject(
+          powerups,
+          power
+        );
+      }
+
+    });
+
+
+  updateHUD();
+}
+
+
+/* -------------------------
+   MOVE STARS
+------------------------- */
+
+function updateStars() {
+  stars.forEach(star => {
+    star.position.z += speed * 1.8;
+
+    if (star.position.z > 15) {
+      resetStar(star);
+    }
+  });
+}
+
+
+/* -------------------------
+   ANIMATION LOOP
+------------------------- */
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  updateGame();
+  updateStars();
+
+  renderer.render(
+    scene,
+    camera
+  );
+}
+
+
+/* -------------------------
+   RESIZE
+------------------------- */
+
+function onResize() {
+  camera.aspect =
+    window.innerWidth /
+    window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+}
+
+
+/* -------------------------
+   BUTTONS
+------------------------- */
+
+document
+  .getElementById("startButton")
+  .addEventListener(
+    "click",
+    startGame
+  );
+
+document
+  .getElementById("restartButton")
+  .addEventListener(
+    "click",
+    startGame
+  );
+
+
+init();
+</script>
+
+</body>
+</html>
+```
